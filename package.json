@@ -1,0 +1,16 @@
+{
+  "name": "kabbu-katavu",
+  "version": "1.0.0",
+  "description": "Harvest plan for sugar mills: tells every farm which day to cut so the mill never waits for cane and cut cane never waits for the mill.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test tests/",
+    "results": "node scripts/make-results.mjs",
+    "results:offline": "node scripts/make-results.mjs docs/index.html",
+    "media": "bash scripts/make-media.sh",
+    "serve": "python3 -m http.server 8080 --directory docs"
+  }
+}

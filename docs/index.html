@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Kabbu Katavu - Sugarcane harvest planner</title>
+        <style>
+            *{box-sizing: border-box;}
+            body {margin:0;font:16px/1.5 system-ui, sans-serif; background: whitesmoke; color:black;}
+            header {background: darkgreen; color: white; padding:20px 24px;}
+            header h1{margin:0; font-size: 1.6rem;}
+            header p { margin : 4px 0 0;}
+            main { max-width: 1180px; margin:0 auto;padding:20px;}
+            section {background:white; border:1px solid gainsboro; border-radius: 12px;padding: 18px 20px; margin-bottom: 18px;}
+            h2{ margin : 0 0 12px; font-size: 1.25rem;}
+            .note, .small { color: dimgray; font-size: .92rem;}
+            .small {font-size: .8rem;}
+            .grid{display : grid; grid-template-columns:repeat(auto-fit , minmax(200px , 1fr)); gap:12px;}
+            .grid>div {display : flex; flex-direction: column;justify-content: space-between;}
+            label {display:block; font-weight : 600; font-size: .92rem; }
+            input, textarea{width:100% ; font:inherit; padding: 7px 9px; border:1px solid gray; border-radius: 8px;}
+            textarea{font-family: monospace; font-size:  .85rem; min-height: 180px;}
+            button { font : inherit; font-weight : 600; padding: 9px 16px; border-radius:8px; border: 2px solid darkgreen; background :darkgreen;  color:white; cursor : pointer;}
+            button.light{background: white; color:darkgreen;}
+            :focus-visible{outline: 3px solid orange; outline-offset: 2px ;}
+            .row {display: flex; gap: 10px ; flex-wrap: wrap; align-items: center;margin-top: 12px; }
+            .cards {display: grid; grid-template-columns: repeat(auto-fit, minmax(230px , 1fr));gap:12px}
+            .card { border: 1px solid gainsboro; border-radius: 10px;padding: 12px 14px;}
+            .card h3 {margin: 0 0 8px; font-size: .95rem ; color:dimgray;}
+            .pair {display:flex; gap:8px;}
+            .pair div {flex : 1;}
+            .big {font-size: 1.35rem; font-weight: 700;}
+            .today{color: firebrick;}
+            .planned {color : darkgreen;}
+            table { width: 100%; border-collapse:collapse; font-size: .9rem;}
+            th, td {text-align: left; padding : 6px 8px;border-bottom: 1px solid gainsboro; vertical-align: top; }
+            th {background: whitesmoke; position:sticky ; top:0; }
+               .scroll{ max-height:420px; overflow: auto; border: 1px solid gainsboro;  border-radius: 8px;}
+            .tag{display: inline-block;padding:1px 8px; border-radius: 99px; font-size: .8rem; font-weight : 600; }
+            .ok {background: honeydew; color: darkgreen;}
+            .warn {background: cornsilk; color:saddlebrown;}
+            .bad {background: mistyrose;color:firebrick ;}
+            svg {width: 100% ; height:auto;}
+            .legend {display:flex; gap:18px;font-size: .88rem ; margin-top: 6px;}
+            .box {display:inline-block;width : 14px;height:14px; border-radius:3px ; vertical-align: -2px; margin-right:6px;}
+            .hidden-text {position: absolute; width : 1px; height:1px; overflow: hidden; clip:rect(0 0 0 0); white-space: nowrap;}
+            @media print { header, #setup, #farm-list, .row {display: none;} .scroll{max-height: none;} }
+
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1>Kabbu Katavu </h1>
+            <p>Sugarcane harvest planner : which farm to cut on which day, so the mill never waits and cut cane never waits.</p>
+        </header>
+
+        <main>
+            <section id="setup">
+                <h2>1. Mill and season</h2>
+                <form id="settings" class="grid">
+                    <div><label for="s-start">Crushing season starts</label><input id="s-start" type="date" required> </div>
+                    <div><label for="s-days">Season length (days)</label><input id="s-days" type="number" min="1" max="365" required> </div> 
+                    <div><label for="s-mill">Mill Crushing capacity (tonnes per day) </label><input id="s-mill" type="number" min="1" step="any" required></div>
+                    <div><label for="s-crew">Harvest crews can cut (tonnes per day)</label><input id="s-crew" type="number" min="1" step="any" required></div>
+                    <div><label for="s-early">Allow cutting up to this many days before the best window</label><input id="s-early" type="number" min="0" max="60" required></div>
+                    <div><label for="s-loss">Weight lost per day cut cane waits (%)</label><input id="s-loss" type="number" min="0" max="10" step="any" required></div>
+                    <div><label for="s-price">Cane Price (₹ per tonne)</label><input id="s-price" type="number" min="0" step="any" required></div>
+                </form>
+                <p class = "note"> The Weight-loss and price figures are your own assumptions; change them to local values. Best window: early varieties 10-12 months after planting, mid-late varieties 12-14 months.</p>
+                <div class = "row" > <button form = "settings">Make Plan</button></div>
+            </section>
+            <section>
+                <h2>2. Today vs with the plan</h2>
+                <p class="note" id="compare-note"></p>
+                <div class = "cards" id = "cards"></div>
+            </section>
+            <section>
+                <h2>3. Cut cane waiting at the mill</h2>
+                <div id="chart"></div>
+                <div class = "legend" aria-hidden="true">
+                <span><span class ="box" style="background: firebrick"></span> Today(cut when ripe)</span>
+                <span><span class ="box" style="background: darkgreen"></span> With the plan (always zero)</span>
+                </div>
+                
+            </section>
+            <section>
+                <h2 id="days-title">4. Daily cutting plan</h2>
+                <div class="scroll" tabindex="0" role="region" aria-labelledby="days-title"><table>
+                    <thead><tr><th>Date</th><th>Farms to cut (tonnes)</th><th>Total Tonnes</th><th>Mill used</th></tr></thead>
+                    <tbody id="days"></tbody>
+                </table></div>
+                <div class="row"><button class="light" id="download-plan">Download plan (CSV)</button><button class="light" onclick= print()>Print</button>  </div>
+            </section>
+            <section>
+                <h2 id="farms-title">5. Each farm: cutting date and message</h2>
+                <div class="scroll" tabindex="0" role="region" aria-labelledby="farms-title"><table>
+                    <thead><tr><th>Farm</th><th>Planted</th><th>Variety</th><th>Tonnes</th><th>Best window</th><th>Cut on</th><th>Status</th><th>Message to farmer</th></tr></thead>
+                    <tbody id="farms"></tbody>
+                </table></div>
+                <p class="hidden-text" aria-live="polite" id="announce"></p>
+            </section>
+
+            <section id="farm-list">
+                <h2>6. Farm List</h2>
+                <p class="note" id="data-note"></p>
+                <label for="csv"> Farms as CSV: name, village, variety (early or mid), planted (YYYY-MM-DD), acres , yield ( tonnes per acre), km to mill</label>
+                <textarea id="csv" spellcheck="false"></textarea>
+                <p class="note" id="csv-message" role="status"></p>
+                <div class="row">
+                    <button id="use-list">Use this list</button>
+                    <button class="light" id="load-sample">Load sample farms</button>
+                    <label> Open CSV file <input type ="file" id="file" accept=".csv" ></label>
+                </div>
+            </section>
+        </main>
+        <script>
+            // ===== 1. Small helpers =====
+
+            const ONE_DAY = 24*60*60*1000; // mili seconds in a day
+            const MONTH = 30.44;
+            const TINY = 0.000001;
+            const COLUMNS = ["name" , "village", "variety" , "planted" , "acres" , "yield" , "km"];
+            const   VARIETIES = {
+                early: { name : "Early (10-12 months)", from : 10 , to : 12},
+                mid : {name : "Mid-late (12-14 months)" , from: 12, to :14},
+
+            };
+
+            const $ = id => document.getElementById(id);
+            const dayNumber=text => Date.parse(text)/ONE_DAY;
+            const isoDate = day => new Date(day*ONE_DAY).toISOString().slice(0,10);
+            const niceDate = day => new Date(day*ONE_DAY).toLocaleDateString("en-IN", {day: "numeric" , month: "short" , year:"numeric" , timeZone: "UTC"});
+            const round1 = x => Math.round(x*10)/10;
+            const showTonnes = x => round1(x).toLocaleString("en-IN");
+            
+            const showRupees = x => "₹" + Math.round(x).toLocaleString("en-IN");
+            const safe = text => String(text).replace(/[&<>"]/g, c => ({"&" : "&amp;" , "<": "&lt;" , ">":"&gt;", '"': "&quot;"})[c]);
+            const sum = list => list.reduce((total , x)=> total + x , 0);
+            
+
+            // ===== 2. Farm Facts =====
+            const tonnesOf = farm => farm.acres*farm.yield;
+
+            function bestWindow(farm){
+                const planted = dayNumber(farm.planted);
+                const v = VARIETIES[farm.variety];
+                return { start: planted + Math.round(v.from*MONTH), end: planted + Math.round(v.to * MONTH )};
+            }
+            // =====3. The Plan: ripe farms whose window closes first go first =====
+            function makePlan(farms,s){
+                const windows = farms.map(bestWindow);
+                const left = farms.map(tonnesOf);
+                const cuts = farms.map(()=> []);
+                const days=[];
+                for ( let d=0; d<s.days && left.some (t => t > TINY); d++){
+                    const day = s.start + d;
+                    let room = Math.min (s.mill , s.crew);
+                    const ready = farms.map((f,i) =>i)
+                    .filter(i => left[i]> TINY && day>= windows[i].start - s.early)
+                    .sort((a,b) => windows[a].end - windows[b].end || farms[a].km - farms[b].km || a-b );
+                    const items = [];
+                    for ( const i of ready){
+                        if ( room <= TINY) break;
+                        const t= Math.min(left[i], room);
+
+                        left[i]-=t;
+                        room-=t;
+                        items.push({i,t});
+                        cuts[i].push({day,t});
+                    }
+                    days.push({day, items , crushed: sum(items.map(x=> x.t))});
+                }
+                let late = 0 , early=0;
+                cuts.forEach((list, i)=> list.forEach(c => {
+                    if ( c.day >windows[i].end)late += c.t;
+                    if ( c.day < windows[i].start)early += c.t;
+                }));
+                return { days , cuts ,windows, left:sum(left.map(t =>Math.max(t,0))), waitTonneDays: 0,lossTonnes:0,late,early };
+            }
+
+            // =====4. Today: everyone cuts on the frist ripe day , mil crushes first come first served ====
+            function modelToday(farms,s){
+                const windows = farms.map(bestWindow);
+                const arrivals = farms
+                .map((f ,  i) =>({i,t: tonnesOf(f) , cutDay: Math.max(windows[i].start, s.start)}))
+                .sort((a,b) => a.cutDay -b.cutDay || a.i -b.i);
+                const queue = [], days =[];
+                let next =0, waitTonneDays =0, lossTonnes =0, late =0;
+
+                for ( let d =0; d<s.days; d++){
+                    const day = s.start +d;
+                    while ( next < arrivals.length && arrivals[next].cutDay <=day) queue.push({...arrivals[next++]});
+                    let room = s.mill;
+                    while ( room> TINY && queue.length){
+                        const load = queue[0];
+                        const t = Math.min(load.t ,room);
+                        const waited = day - load.cutDay;
+                        waitTonneDays += t*waited;
+                        lossTonnes +=t* Math.min(waited * s.loss/100 , 1);
+
+                        if ( day > windows[load.i].end) late +=t;
+                        load.t -=t;
+                        room -=t;
+                        if( load.t <= TINY) queue.shift();
+
+                    }
+                    days.push({day, crushed : s.mill - room , waiting : sum (queue.map ( q =>q.t))});
+
+                }
+                const neverCut = sum(arrivals.slice(next).map(a=>a.t));
+                return { days, left: sum(queue.map ( q=> q.t)) + neverCut, waitTonneDays,lossTonnes, late};
+
+            }
+
+            // =====5. Numbers for the comparison cards =====
+
+            function summarise( result , total,s){
+                let lastBusyDay = -1;
+                result.days.forEach((d,i) => {if (d.crushed> TINY ) lastBusyDay=i;  } );
+                const busyDays = result.days.slice(0 , lastBusyDay+1);
+                const crushed = total - result.left;
+                return {
+                    wait : crushed > TINY? result.waitTonneDays/crushed : 0,
+                    lossTonnes: result.lossTonnes,
+                    late:result.late,
+                    unused: sum( busyDays.map(d => Math.max(s.mill - d.crushed , 0))),
+                    finish: lastBusyDay + 1,
+                    left: result.left,
+                };
+            }
+
+            // =====6. Sample farms ( made up; the same every time) =====
+            function sampleFarms(seasonStart){
+                let seed = 20261210;
+                const random = () => ( seed = ( seed*16807)% 2147483647 )/ 2147483647; // simple random number , 0to 1
+
+                const villages = ["Maddur", "Mandya" , "Pandavapura", "Malavalli" , "Srirangapatna" , "K R Pete" , "Nagamangala"];
+                const names = ["Ramesh" ,  "Lakshmi" , "Manju", "Shivanna", "Gowramma", "Basavaraj", "Kempamma" , "Nagaraj" , "Savitha", "Puttaswamy", "Mahadevi" , "Chandru" ];
+                const start = dayNumber(seasonStart);
+                const farms = [];
+                for (let i =0; i<120 ; i++)
+            {
+                const variety = random()<0.45 ? "early" : "mid";
+                const ripeOn = start + Math.round ( -20 + random()*130);  // window opens 20 days to 110 days after the start
+                farms.push({
+                    name: `${names[i% names.length]} ${"ABCDEFGHIJKLMNOPQRSTUVWXYZ"[i % 26]}.(${i+1})`,
+                    village : villages[Math.floor(random()*villages.length)],
+                    variety,
+                    planted: isoDate(ripeOn - Math.round(VARIETIES[variety].from*MONTH )),
+                    acres: round1(1 + random()*4),
+                    yield: Math.round(35 + random()*15),
+                    km: Math.round(3+random()*37),
+
+
+
+                });
+
+
+            }
+            return farms;
+
+            }
+
+
+            // ===== 7. CSV in and out ( no commas inside a value) =====
+            const toCSV = farms => [COLUMNS.join(","), ...farms.map(f => COLUMNS.map( c => String(f[c]).replaceAll(",", " ")).join(","))].join("\n");
+
+
+            function fromCSV(text){
+
+                const lines = text.trim().split("\n").map(line => line.trim()).filter(line=>line);
+                if (( lines[0] || ""  ).toLowerCase().replaceAll(" ","")!== COLUMNS.join(",")) throw new Error (`The First line must be: ${COLUMNS.join(",")}`);
+                return lines.slice(1).map((line,n) => {
+
+                    const v = line.split(",").map(x => x.trim());
+                    const where = `Line ${n + 2}`;
+                    if(v.length !== COLUMNS.length) throw new Error(`${where}: needs exactly ${ COLUMNS.length} values, separated by commas`);
+
+                    const farm = {name: v[0], village:v[1] , variety: v[2].toLowerCase() , planted : v[3] , acres : +v[4], yield: +v[5], km : +v[6] };
+                    if(!farm.name) throw new Error (`${where}: name is empty`);
+                    if(!VARIETIES[farm.variety]) throw new Error(`${where}: variety must be early or mid`);
+                    if(!/^\d{4}-\d\d-\d\d$/.test(farm.planted)) throw new Error(`${where}:planted must look like 2025-11-20`);
+                    for (const k of ["acres" , "yield" , "km"]) if (!(farm[k]>=0)) throw new Error (`${where}: ${k} must be a number`);
+                    return farm;
+                });
+                    
+                
+            }
+
+            function download(fileName, text) {
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(new Blob([text], {type: "text/csv"}));
+                link.download = fileName;
+                link.click();
+            }
+
+            // =====8. Message to the farmer =====
+            function message(farm,cuts){
+                if(!cuts.length) return `${farm.name}, no cutting date this season yet.`;
+                const date = niceDate ( cuts[0].day);
+                const t=showTonnes(sum(cuts.map(c=>c.t)));
+                 return  `${farm.name}, your cane cutting day is ${date}. About ${t} tonnes to the mill. It will be crushed the same day.`;
+
+            }
+
+
+            // ===== 9. Saved date ( kept in this browser) ====
+            
+            
+            const DEFAULTS = {start:"2026-11-01", days:150 , mill:150 , crew : 160, early:15, loss:1 , price:3550};
+            const load = ( key, fallback) => JSON.parse(localStorage.getItem(key) || "null" ) ?? fallback;
+            const save = (key , value) => localStorage.setItem(key, JSON.stringify(value));
+
+            let settings = { ...DEFAULTS    , ...load("kk-settings",{})};
+            let farms = load("kk-farms",null) || sampleFarms(settings.start);
+            let isSample = !load("kk-farms", null);
+            let current = null; // the last plan , used by the buttons
+
+
+            function showSettings() {for(const k in DEFAULTS)$("s-" + k).value = settings[k];}
+            function readSettings() {const s = {} ; for(const k in DEFAULTS) s[k] =k==="start" ? $("s-"+k).value: +$("s-" + k).value; return s;}
+
+
+            // ===== 10. Drawing the page =====
+            function card(title, today , withPlan , note){
+                return `<div class = "card"><h3>${title}</h3>
+                    <div class="pair">
+                        <div><div class = "small">Today</div><div class = "big today" >${today}</div></div>
+                        <div><div class = "small">With plan</div><div class="big planned" >${withPlan}</div></div>
+                        </div><div class = "small">${note}</div></div>`;
+
+            }
+
+                function chart(today, s) {
+                const W = 1000, H = 260, left = 60, bottom = 30, top = 12;
+                const waiting = today.days.map(d => d.waiting);
+                const peak = Math.max(...waiting), peakDate = niceDate(s.start + waiting.indexOf(peak));
+                const max = Math.max(peak * 1.1, s.mill);
+                const x = i => left + i / (s.days - 1) * (W - left - 10);
+                const y = v => H - bottom - v / max * (H - bottom - top);
+                const points = waiting.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+                let labels = [0, max / 2, max].map(v => `<text x="${left - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="dimgray">${Math.round(v).toLocaleString("en-IN")}</text>`).join("");
+                for (let i = 0; i < s.days; i++) {
+                const date = new Date((s.start + i) * ONE_DAY);
+                if (date.getUTCDate() === 1) labels += `<text x="${x(i)}" y="${H - 8}" font-size="12" fill="dimgray">${date.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" })}</text>`;
+                }
+                const words = `Today the pile peaks at ${showTonnes(peak)} tonnes on ${peakDate}, about ${round1(peak / s.mill)} days of crushing. With the plan it stays at zero.`;
+                return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tonnes of cut cane waiting at the mill each day. ${words}">
+                <polygon fill="firebrick" fill-opacity=".18" points="${x(0)},${y(0)} ${points} ${x(s.days - 1)},${y(0)}"/>
+                <polyline fill="none" stroke="firebrick" stroke-width="2.5" points="${points}"/>
+                <line x1="${left}" x2="${W - 10}" y1="${y(0)}" y2="${y(0)}" stroke="darkgreen" stroke-width="4"/>
+                ${labels}
+                </svg><p class="small">Tonnes of cut cane waiting to be crushed (left axis). ${words}</p>`;
+                }
+
+                function statusTag(list, w) {
+                if (!list.length) return `<span class="tag warn">Not cut this season</span>`;
+                const first = list[0].day, last = list[list.length - 1].day;
+                if (last > w.end) return `<span class="tag bad">Late by ${last - w.end} days</span>`;
+                if (first < w.start) return `<span class="tag warn">Early by ${w.start - first} days</span>`;
+                return `<span class="tag ok">In best window</span>`;
+                }
+
+
+            function render(){
+                const s = { ...settings,start: dayNumber(settings.start)};
+                const total = sum(farms.map(tonnesOf));
+                const plan = makePlan(farms , s) , today = modelToday(farms,s);
+                const a = summarise(today , total ,s),b = summarise ( plan , total , s);
+                current = plan;
+
+                $("compare-note").textContent=`${farms.length} farms, ${showTonnes(total)} tonnes of cane. "Today" is a simple model: every farmer cuts on the first ripe day and the mill crushes first come , first served.`;
+                $("data-note").textContent = isSample ? "These are made-up sample farms near Mandya, to show how the planner works. Paste or open your own list below." : "Your own farm list (saved in this browser only).";
+
+                const notDone = a.left>TINY || b.left >TINY;
+                $("cards").innerHTML=card("Average days cut cane waits at the mill" , `${round1(a.wait)} days` , `${round1(b.wait)} days `, "Cut cane dries out and loses weight while it waits.")+
+                card("Cane weight lost while waiting" , `${showTonnes(a.lossTonnes)} t`, `${showTonnes(b.lossTonnes)} t`, `${showRupees(a.lossTonnes*s.price)} lost by farmers today, at ${settings.loss }% a day.` )+
+                card("Cane crushed after its best window", `${showTonnes(a.late)}t`, `${showTonnes(b.late)}t` ,`With plan, ${showTonnes(plan.early)} t is cut up to ${settings.early} days early to keep the mill busy.`)+
+                card("Mill capacity left unused", `${showTonnes(a.unused)}t`, `${showTonnes(b.unused)}t`, "Days the mill could have crushed more" )+
+                card("Season finished in", `${a.finish} days`, `${b.finish} days`, notDone ? `Not done by season end: today ${showTonnes(a.left)} t, with plan ${showTonnes(b.left)}t.` : "All cane crushed within the season.");
+
+                $("chart").innerHTML = chart(today , s);
+                $ ( "days").innerHTML = plan.days.map(d=> `<tr>
+                    <td>${niceDate(d.day)}</td>
+                    <td>${d.items.length? d.items.map ( x => `${safe(farms[x.i].name)}: ${showTonnes(x.t)}t`).join(","): "<span class='small'> No ripe cane: mill idle </span>"}</td>
+                    <td>${showTonnes(d.crushed)}</td>
+                    <td>${Math.round(d.crushed/s.mill*100)}%</td></tr>`).join("");
+                    
+
+                    $("farms").innerHTML = farms.map((f,i) =>{
+                        const w = plan.windows[i], list=plan.cuts[i];
+                        const when = list.length ? list.map(c=> niceDate(c.day)+ (list.length>1 ?`(${showTonnes(c.t)}t)`:"")).join("<br>"):"-";
+                        const name = safe(f.name);
+                        return`<tr>
+
+                            <th>${name}<div class = "small">${safe(f.village)}, ${f.km} km</div></th>
+                            <td>${niceDate(dayNumber(f.planted))}</td>
+                            <td>${VARIETIES[f.variety].name}</td>
+                            <td>${showTonnes(tonnesOf(f))}</td>
+                            <td>${niceDate(w.start)} - ${niceDate(w.end)} </td>
+                            <td>${when}</td>
+                            <td>${statusTag(list , w)}</td>
+                                <td><button class = "light" data-farm = "${i}" > Copy message <span class = "hidden-text"> for ${name}</span></button></td></tr>`;
+                            
+                        }).join("");
+                                    
+                    $("csv").value = toCSV(farms);
+                    }
+
+
+            // ========11 Buttons ======
+
+            $("settings").onsubmit = event => {
+                event.preventDefault();
+                settings = readSettings();
+                save("kk-settings", settings);
+                render();
+                $("announce").textContent = "plan updated";
+                
+            };
+            $("use-list").onclick = () => {
+                try{
+                    farms = fromCSV($("csv").value);
+                    isSample = false;
+                    save("kk-farms", farms);
+                    $("csv-message").textContent = `Using ${farms.length} farms.`;
+                    render();
+
+                }
+                catch(error){
+                    $("csv-message").textContent = error.message;
+                }
+            };
+
+
+            $("load-sample").onclick = () => {
+                farms = sampleFarms(settings.start);
+                isSample = true;
+                localStorage.removeItem("kk-farms");
+                $("csv-message").textContent = "Sample farms loaded.";
+                render();
+            }
+
+
+            $("file").onchange = async event => {
+                const file = event.target.files[0];
+                if (file) {$("csv").value = await file.text(); $("use-list").click(); }
+            };
+
+            $("download-plan").onclick = () => {
+                const rows = ["date,farm,village,tonnes"];
+                current.days.forEach(d => d.items.forEach(x => rows.push([isoDate(d.day),farms[x.i].name , farms[x.i].village, round1(x.t)].join(","))));
+                download('cutting-plan.csv' , rows.join("\n"));
+            };
+
+            $("farms").onclick = async event => {
+                const button = event.target.closest("button");
+                if(!button) return;
+                const i = +button.dataset.farm;
+                const text = message(farms[i],current.cuts[i]);
+                $("announce").textContent = "Copied: " + text;
+                try { await navigator.clipboard.writeText(text);} catch{}
+            };
+            // ===== 12.Start =====
+            showSettings();
+            render();
+        </script>
+    </body>
+</html>

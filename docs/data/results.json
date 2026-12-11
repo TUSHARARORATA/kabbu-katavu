@@ -1,0 +1,153 @@
+{
+ "source": "https://incandescent-bienenstitch-3d1560.netlify.app/",
+ "made": "2026-12-11T12:56:26.973Z",
+ "settings": {
+  "start": "2026-11-01",
+  "days": 150,
+  "mill": 150,
+  "crew": 160,
+  "early": 15,
+  "loss": 1,
+  "price": 3550
+ },
+ "farms": 120,
+ "villages": 7,
+ "totalTonnes": 15289.2,
+ "today": {
+  "wait": 3.1,
+  "lossTonnes": 467.1,
+  "late": 0,
+  "unused": 1960.8,
+  "finish": 115,
+  "left": 0
+ },
+ "plan": {
+  "wait": 0,
+  "lossTonnes": 0,
+  "late": 0,
+  "unused": 10.8,
+  "finish": 102,
+  "left": 0,
+  "early": 9055.8
+ },
+ "rupeesLostToday": 1658102,
+ "earlyShare": 59,
+ "farmsCutEarly": 71,
+ "farmsInWindow": 49,
+ "planDays": 102,
+ "dayLimit": 150,
+ "peak": {
+  "tonnes": 1524.6,
+  "date": "1 Nov 2026",
+  "daysOfCrushing": 10.2
+ },
+ "dayOne": {
+  "date": "1 Nov 2026",
+  "crushed": 150,
+  "farms": [
+   {
+    "name": "Basavaraj N.(66)",
+    "village": "Mandya",
+    "km": 10,
+    "variety": "mid",
+    "planted": "2025-10-12",
+    "tonnes": 89.7,
+    "acres": 2.3,
+    "yield": 39,
+    "windowStart": "12 Oct 2026",
+    "windowEnd": "12 Dec 2026",
+    "cuts": [
+     {
+      "day": "1 Nov 2026",
+      "t": 89.7
+     }
+    ],
+    "cutToday": 89.7
+   },
+   {
+    "name": "Basavaraj L.(90)",
+    "village": "Malavalli",
+    "km": 24,
+    "variety": "mid",
+    "planted": "2025-10-13",
+    "tonnes": 43,
+    "acres": 1,
+    "yield": 43,
+    "windowStart": "13 Oct 2026",
+    "windowEnd": "13 Dec 2026",
+    "cuts": [
+     {
+      "day": "1 Nov 2026",
+      "t": 43
+     }
+    ],
+    "cutToday": 43
+   },
+   {
+    "name": "Chandru X.(24)",
+    "village": "Malavalli",
+    "km": 37,
+    "variety": "mid",
+    "planted": "2025-10-13",
+    "tonnes": 207,
+    "acres": 4.5,
+    "yield": 46,
+    "windowStart": "13 Oct 2026",
+    "windowEnd": "13 Dec 2026",
+    "cuts": [
+     {
+      "day": "1 Nov 2026",
+      "t": 17.3
+     },
+     {
+      "day": "2 Nov 2026",
+      "t": 150
+     },
+     {
+      "day": "3 Nov 2026",
+      "t": 39.7
+     }
+    ],
+    "cutToday": 17.3
+   }
+  ]
+ },
+ "story": {
+  "name": "Basavaraj N.(66)",
+  "village": "Mandya",
+  "km": 10,
+  "variety": "mid",
+  "planted": "2025-10-12",
+  "tonnes": 89.7,
+  "acres": 2.3,
+  "yield": 39,
+  "windowStart": "12 Oct 2026",
+  "windowEnd": "12 Dec 2026",
+  "cuts": [
+   {
+    "day": "1 Nov 2026",
+    "t": 89.7
+   }
+  ]
+ },
+ "whatIf": {
+  "mill": 120,
+  "today": {
+   "wait": 10.7,
+   "lossTonnes": 1643.5,
+   "late": 0,
+   "unused": 70.8,
+   "finish": 128,
+   "left": 0
+  },
+  "plan": {
+   "wait": 0,
+   "lossTonnes": 0,
+   "late": 0,
+   "unused": 70.8,
+   "finish": 128,
+   "left": 0
+  },
+  "rupeesLostToday": 5834595
+ }
+}
