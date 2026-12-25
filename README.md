@@ -6,7 +6,7 @@
 
 TiE LEAP Hackathon, Mysuru 2026 · Problem 11 (Agritech) · one HTML file, no server, no sign-up, works offline · 8 tests
 
-[**Open the live app**](https://incandescent-bienenstitch-3d1560.netlify.app) ·
+[**Open the live app**](https://tushararorata.github.io/kabbu-katavu/) ·
 [**Watch the 3-min demo**](https://github.com/TUSHARARORATA/kabbu-katavu/releases/download/v1.0/kabbu-katavu-demo.mp4) ·
 [**Pitch deck (PDF)**](docs/Kabbu-Katavu-Pitch.pdf) ·
 [**Results (JSON)**](docs/data/results.json)
@@ -64,7 +64,7 @@ The state cane growers' association put it in one line: without a coordinated ha
 
 | Today vs with the plan | Cut cane waiting at the mill |
 |---|---|
-| [![Comparison cards](docs/img/kabbu-cards.png)](https://incandescent-bienenstitch-3d1560.netlify.app) | ![Chart of cane waiting at the mill](docs/img/kabbu-chart.png) |
+| [![Comparison cards](docs/img/kabbu-cards.png)](https://tushararorata.github.io/kabbu-katavu/) | ![Chart of cane waiting at the mill](docs/img/kabbu-chart.png) |
 | **Day one, farm by farm** | **One farm's window and cutting day** |
 | ![Day one of the plan](docs/img/kabbu-day1.png) | ![Farm detail](docs/img/kabbu-farm.png) |
 
@@ -72,7 +72,7 @@ The state cane growers' association put it in one line: without a coordinated ha
 
 ## 4. Try it in 60 seconds
 
-**No install:** open the [live app](https://incandescent-bienenstitch-3d1560.netlify.app) (or the same file on [GitHub Pages](https://tushararorata.github.io/kabbu-katavu/)) and press **Make plan**. Then set the mill capacity to 120 and press it again.
+**No install:** open the [live app](https://tushararorata.github.io/kabbu-katavu/) (or the same file on [Netlify](https://incandescent-bienenstitch-3d1560.netlify.app)) and press **Make plan**. Then set the mill capacity to 120 and press it again.
 
 **On your machine** (any browser; Node.js 20+ only for the tests and scripts):
 
